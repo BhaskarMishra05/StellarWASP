@@ -1,0 +1,6 @@
+database:
+  connection_name: wasp
+  host: 127.0.0.1
+  port: 3306
+  username: korty
+  password: pcr7ac3r
