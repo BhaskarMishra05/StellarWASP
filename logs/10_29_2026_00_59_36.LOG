@@ -1,0 +1,4 @@
+[2026-10-29 00:59:39,355] 160 -INFO -Loading data from archive\data\metadata\metadata_train.csv and archive\data\metadata\metadata_test.csv
+[2026-10-29 00:59:44,859] 188 -INFO -Fitting and transforming feature matrices via preprocessor
+[2026-10-29 00:59:45,538] 37 -ERROR -Error occurred in Python script name [C:\Users\korty_60\StellarWASP\main.py] line number [12] error message [Error occurred in Python script name [C:\Users\korty_60\StellarWASP\src\Components\data_transformation.py] line number [189] error message [Cannot use median strategy with non-numeric data:
+could not convert string to float: 'year_2025']]

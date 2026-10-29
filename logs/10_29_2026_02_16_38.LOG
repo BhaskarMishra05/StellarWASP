@@ -1,0 +1,10 @@
+[2026-10-29 02:16:38,324] 120 -INFO -Loading data from archive\data\metadata\metadata_train.csv and archive\data\metadata\metadata_test.csv
+[2026-10-29 02:16:40,451] 120 -INFO -Loading data from archive\data\eclipsing\eclipsing_train.csv and archive\data\eclipsing\eclipsing_test.csv
+[2026-10-29 02:16:41,510] 120 -INFO -Loading data from archive\data\intrinsic\intrinsic_train.csv and archive\data\intrinsic\intrinsic_test.csv
+[2026-10-29 02:16:42,559] 28 -INFO -Starting KNN training for: STAGE 1 - METADATA CLASSIFIER
+[2026-10-29 02:18:56,789] 53 -INFO -Saved STAGE 1 - METADATA CLASSIFIER model artifact to: archive\model\metadata\metadata_model.pkl
+[2026-10-29 02:18:56,789] 28 -INFO -Starting KNN training for: STAGE 2A - ECLIPSING CLASSIFIER
+[2026-10-29 02:19:39,494] 53 -INFO -Saved STAGE 2A - ECLIPSING CLASSIFIER model artifact to: archive\model\eclipsing\eclipsing_model.pkl
+[2026-10-29 02:19:39,494] 28 -INFO -Starting KNN training for: STAGE 2B - INTRINSIC CLASSIFIER
+[2026-10-29 02:20:07,237] 53 -INFO -Saved STAGE 2B - INTRINSIC CLASSIFIER model artifact to: archive\model\intrinsic\intrinsic_model.pkl
+[2026-10-29 02:20:07,237] 65 -INFO -Executing soft probability join verification across test set...

@@ -1,0 +1,16 @@
+[2026-10-29 01:09:14,761] 160 -INFO -Loading data from archive\data\metadata\metadata_train.csv and archive\data\metadata\metadata_test.csv
+[2026-10-29 01:09:19,339] 188 -INFO -Fitting and transforming feature matrices via preprocessor
+[2026-10-29 01:09:22,092] 193 -INFO -Applying RandomUnderSampler with strategy='auto' on training set
+[2026-10-29 01:09:22,255] 197 -INFO -Original Train shape: (375884, 30), Resampled Train shape: (343690, 30)
+[2026-10-29 01:09:22,257] 198 -INFO -Resampled Class Distribution: [171845 171845]
+[2026-10-29 01:09:22,344] 160 -INFO -Loading data from archive\data\eclipsing\eclipsing_train.csv and archive\data\eclipsing\eclipsing_test.csv
+[2026-10-29 01:09:24,584] 188 -INFO -Fitting and transforming feature matrices via preprocessor
+[2026-10-29 01:09:25,771] 193 -INFO -Applying RandomUnderSampler with strategy='auto' on training set
+[2026-10-29 01:09:25,846] 197 -INFO -Original Train shape: (171580, 30), Resampled Train shape: (157628, 30)
+[2026-10-29 01:09:25,848] 198 -INFO -Resampled Class Distribution: [78814 78814]
+[2026-10-29 01:09:25,886] 160 -INFO -Loading data from archive\data\intrinsic\intrinsic_train.csv and archive\data\intrinsic\intrinsic_test.csv
+[2026-10-29 01:09:28,515] 188 -INFO -Fitting and transforming feature matrices via preprocessor
+[2026-10-29 01:09:29,736] 193 -INFO -Applying RandomUnderSampler with strategy='auto' on training set
+[2026-10-29 01:09:29,801] 197 -INFO -Original Train shape: (204303, 30), Resampled Train shape: (105840, 30)
+[2026-10-29 01:09:29,802] 198 -INFO -Resampled Class Distribution: [52920 52920]
+[2026-10-29 01:09:29,835] 33 -INFO -Data transformation pipeline completed successfully.

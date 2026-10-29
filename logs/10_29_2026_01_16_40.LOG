@@ -1,0 +1,4 @@
+[2026-10-29 01:16:44,501] 120 -INFO -Loading data from archive\data\metadata\metadata_train.csv and archive\data\metadata\metadata_test.csv
+[2026-10-29 01:16:47,856] 120 -INFO -Loading data from archive\data\eclipsing\eclipsing_train.csv and archive\data\eclipsing\eclipsing_test.csv
+[2026-10-29 01:16:49,177] 120 -INFO -Loading data from archive\data\intrinsic\intrinsic_train.csv and archive\data\intrinsic\intrinsic_test.csv
+[2026-10-29 01:16:50,987] 33 -INFO -Data transformation pipeline completed successfully.

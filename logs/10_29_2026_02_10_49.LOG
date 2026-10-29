@@ -1,0 +1,9 @@
+[2026-10-29 02:10:50,198] 120 -INFO -Loading data from archive\data\metadata\metadata_train.csv and archive\data\metadata\metadata_test.csv
+[2026-10-29 02:10:52,921] 120 -INFO -Loading data from archive\data\eclipsing\eclipsing_train.csv and archive\data\eclipsing\eclipsing_test.csv
+[2026-10-29 02:10:53,927] 120 -INFO -Loading data from archive\data\intrinsic\intrinsic_train.csv and archive\data\intrinsic\intrinsic_test.csv
+[2026-10-29 02:10:55,114] 27 -INFO -Starting KNN training for: STAGE 1 - METADATA CLASSIFIER
+[2026-10-29 02:11:10,683] 56 -INFO -Saved STAGE 1 - METADATA CLASSIFIER model artifact to: archive\model\metadata\metadata_model.pkl
+[2026-10-29 02:11:10,686] 27 -INFO -Starting KNN training for: STAGE 2A - ECLIPSING CLASSIFIER
+[2026-10-29 02:11:17,245] 56 -INFO -Saved STAGE 2A - ECLIPSING CLASSIFIER model artifact to: archive\model\eclipsing\eclipsing_model.pkl
+[2026-10-29 02:11:17,245] 27 -INFO -Starting KNN training for: STAGE 2B - INTRINSIC CLASSIFIER
+[2026-10-29 02:11:22,817] 56 -INFO -Saved STAGE 2B - INTRINSIC CLASSIFIER model artifact to: archive\model\intrinsic\intrinsic_model.pkl

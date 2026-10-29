@@ -1,0 +1,12 @@
+[2026-10-29 01:49:01,378] 120 -INFO -Loading data from archive\data\metadata\metadata_train.csv and archive\data\metadata\metadata_test.csv
+[2026-10-29 01:49:03,576] 120 -INFO -Loading data from archive\data\eclipsing\eclipsing_train.csv and archive\data\eclipsing\eclipsing_test.csv
+[2026-10-29 01:49:04,493] 120 -INFO -Loading data from archive\data\intrinsic\intrinsic_train.csv and archive\data\intrinsic\intrinsic_test.csv
+[2026-10-29 01:49:05,585] 37 -INFO -Data transformation pipeline completed successfully.
+[2026-10-29 01:49:05,586] 27 -INFO -Starting model comparison (KNN vs RFR) for: STAGE 1 - METADATA CLASSIFIER
+[2026-10-29 01:52:47,125] 67 -INFO -Saved best model [KNeighborsClassifier] for STAGE 1 - METADATA CLASSIFIER to: archive\model\metadata\metadata_model.pkl
+[2026-10-29 01:52:47,177] 27 -INFO -Starting model comparison (KNN vs RFR) for: STAGE 2A - ECLIPSING CLASSIFIER
+[2026-10-29 01:54:42,281] 67 -INFO -Saved best model [KNeighborsClassifier] for STAGE 2A - ECLIPSING CLASSIFIER to: archive\model\eclipsing\eclipsing_model.pkl
+[2026-10-29 01:54:42,360] 27 -INFO -Starting model comparison (KNN vs RFR) for: STAGE 2B - INTRINSIC CLASSIFIER
+[2026-10-29 01:55:48,441] 67 -INFO -Saved best model [RandomForestClassifier] for STAGE 2B - INTRINSIC CLASSIFIER to: archive\model\intrinsic\intrinsic_model.pkl
+[2026-10-29 01:55:48,442] 77 -INFO -Executing soft probability join verification across test set...
+[2026-10-29 01:56:01,206] 52 -INFO -Main pipeline execution completed successfully.
