@@ -1,0 +1,10 @@
+pandas 
+numpy 
+seaborn
+matplotlib
+flask
+sqlalchemy
+joblib
+pyyaml
+mysql_connector
+requests
