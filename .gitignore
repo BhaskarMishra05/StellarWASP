@@ -1,1 +1,9 @@
 Artifacts/export.csv
+# Logs and Python cache
+logs/
+__pycache__/
+*.pyc
+
+# Heavy data and model files
+*.csv
+*.pkl
