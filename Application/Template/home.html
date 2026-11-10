@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StellarWASP | Overview</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root{
+    --ink:#0a0e1f; --panel:#151d44; --line:#28345f; --text:#eef1fb; --muted:#9ca8cc;
+    --star:#ffc46b; --c-ea:#ffc46b; --c-ew:#7cd4ff; --c-pul:#ff8fb1; --c-rot:#7be3b5;
+  }
+  body{
+    font-family:'Hanken Grotesk',system-ui,sans-serif; color:var(--text);
+    background:
+      radial-gradient(1000px 500px at 90% -10%, rgba(124,212,255,.13), transparent 60%),
+      radial-gradient(800px 450px at -10% 30%, rgba(255,143,177,.08), transparent 60%),
+      var(--ink);
+    background-attachment:fixed;
+  }
+  .display{font-family:'Bricolage Grotesque',system-ui,sans-serif;letter-spacing:-.02em}
+  .panel{background:linear-gradient(180deg,rgba(21,29,68,.85),rgba(16,23,58,.85));border:1px solid var(--line)}
+  .focus-ring:focus-visible{outline:2px solid var(--star);outline-offset:3px}
+</style>
+</head>
+<body class="min-h-screen antialiased flex flex-col justify-between">
+
+<header class="max-w-4xl w-full mx-auto px-5 py-6 flex items-center justify-between">
+  <div class="flex items-center gap-2.5">
+    <svg width="26" height="26" viewBox="0 0 28 28" aria-hidden="true">
+      <circle cx="14" cy="14" r="13" fill="none" stroke="#28345f"/>
+      <circle cx="14" cy="14" r="5" fill="#ffc46b"/>
+      <circle cx="23" cy="14" r="2.4" fill="#7cd4ff"/>
+    </svg>
+    <span class="display font-bold text-lg">StellarWASP</span>
+  </div>
+  <a href="/predict" class="focus-ring px-4 py-2 rounded-xl text-sm font-semibold text-[#0a0e1f] bg-[color:var(--star)] hover:brightness-110 transition">Launch Portal &rarr;</a>
+</header>
+
+<main class="max-w-4xl w-full mx-auto px-5 py-10 space-y-10">
+  <div class="panel rounded-3xl p-8 sm:p-12 text-center space-y-6">
+    <h1 class="display text-4xl sm:text-5xl font-extrabold tracking-tight">StellarWASP Classification System</h1>
+    <p class="text-[color:var(--muted)] max-w-2xl mx-auto text-base sm:text-lg leading-relaxed">
+      An automated, high-performance hierarchical machine learning pipeline engineered to classify variable stars from the SuperWASP astronomical archive using Bayesian Soft Join probability gating.
+    </p>
+    <div class="pt-2">
+      <a href="/predict" class="focus-ring inline-block px-8 py-4 rounded-full font-bold text-[#0a0e1f] bg-[color:var(--star)] hover:brightness-110 transition shadow-lg shadow-amber-400/20 text-base">
+        Open Prediction Portal
+      </a>
+    </div>
+  </div>
+
+  <div class="grid sm:grid-cols-2 gap-6">
+    <div class="panel rounded-2xl p-6 sm:p-8 space-y-4">
+      <h2 class="display font-bold text-xl text-[color:var(--star)]">Target Taxonomy</h2>
+      <ul class="space-y-3 text-sm text-[color:var(--muted)]">
+        <li><strong class="text-[color:var(--text)]">EA / EB:</strong> Detached and semi-detached eclipsing binaries</li>
+        <li><strong class="text-[color:var(--text)]">EW:</strong> Overcontact eclipsing binary systems</li>
+        <li><strong class="text-[color:var(--text)]">Pulsator:</strong> Pulsating variable stars (RR Lyrae, Delta Scuti)</li>
+        <li><strong class="text-[color:var(--text)]">Rotator:</strong> Rotating variable stars with active spot modulation</li>
+      </ul>
+    </div>
+
+    <div class="panel rounded-2xl p-6 sm:p-8 space-y-4">
+      <h2 class="display font-bold text-xl text-[color:var(--star)]">Architecture Metrics</h2>
+      <ul class="space-y-3 text-sm text-[color:var(--muted)]">
+        <li><strong class="text-[color:var(--text)]">Model Architecture:</strong> Three-Stage Hierarchical Random Forest</li>
+        <li><strong class="text-[color:var(--text)]">Combined Accuracy:</strong> ~77.85% (Confident Partition)</li>
+        <li><strong class="text-[color:var(--text)]">Confident Coverage:</strong> ~92.69% of evaluated test stars</li>
+        <li><strong class="text-[color:var(--text)]">Confidence Floor:</strong> 45% threshold routing uncertainty to Unknown</li>
+      </ul>
+    </div>
+  </div>
+</main>
+
+<footer class="max-w-4xl w-full mx-auto px-5 py-8 text-center text-xs text-[color:var(--muted)] border-t border-[color:var(--line)]">
+  StellarWASP Production Pipeline &bull; SuperWASP Archive Analytics
+</footer>
+
+</body>
+</html>

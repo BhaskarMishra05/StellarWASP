@@ -43,8 +43,7 @@ def load_object(file_path: str):
     
 
 def evaluate_model_metrics(model, X_train, y_train, X_test, y_test, stage_name: str = "MODEL"):
-    """Computes comprehensive evaluation metrics for train and test partitions."""
-    
+
     # Predictions
     y_train_pred = model.predict(X_train)
     y_test_pred = model.predict(X_test)

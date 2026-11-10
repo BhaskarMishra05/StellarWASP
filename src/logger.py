@@ -11,5 +11,4 @@ final_log_path = os.path.join(log_path, log_file_name)
 logging.basicConfig(
     filename=final_log_path,
     format='[%(asctime)s] %(lineno)d -%(levelname)s -%(message)s',
-    level=logging.DEBUG
-)
+    level=logging.DEBUG)
