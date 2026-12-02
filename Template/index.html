@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VeSPA — Variable Star Classifier</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --void: #0a0624;
+      --deep: #150c3d;
+      --panel: rgba(14, 9, 44, 0.95);
+      --panel-2: rgba(8, 5, 32, 0.92);
+      --border: rgba(140, 150, 255, 0.35);
+      --text: #f4f1ff;
+      --muted: #cfc8ff;
+      --cyan: #22d3ee;
+      --purple: #b86bff;
+      --orange: #ffb03a;
+      --pink: #ff6ec7;
+      --error: #ff7a6b;
+      --display: "Pixelify Sans", "Space Mono", monospace;
+      --body: "Space Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      margin: 0;
+      font-family: var(--body);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1rem 15rem;
+      background: linear-gradient(180deg, #080520 0%, var(--deep) 55%, #2a1160 100%);
+      background-attachment: fixed;
+      overflow-x: hidden;
+    }
+    .px { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+
+    #starfield { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+    #scene { position: fixed; left: 0; bottom: 0; width: 100%; height: 300px; z-index: 0; pointer-events: none; }
+    .planet { position: fixed; top: 5rem; right: 2.5vw; width: 150px; z-index: 0; pointer-events: none; animation: bob 7s ease-in-out infinite alternate; }
+    .moon { position: fixed; top: 38%; left: 2.5vw; width: 44px; z-index: 0; pointer-events: none; animation: bob 9s ease-in-out infinite alternate -3s; }
+    @keyframes bob { from { transform: translateY(-8px); } to { transform: translateY(10px); } }
+
+    .container { position: relative; z-index: 1; max-width: 960px; margin: 0 auto; }
+
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; }
+    .back-link {
+      font-family: var(--display); font-size: 1.15rem; font-weight: 500;
+      color: var(--text); text-decoration: none;
+      padding: 4px 14px; border: 3px solid var(--purple); border-radius: 8px;
+      background: rgba(12, 6, 40, .7);
+      box-shadow: 3px 3px 0 #3b1a7a, 0 0 14px rgba(184, 107, 255, .35);
+      transition: transform .1s, box-shadow .15s, color .15s;
+    }
+    .back-link:hover { color: var(--cyan); transform: translate(2px, 2px); box-shadow: 1px 1px 0 #3b1a7a, 0 0 22px rgba(34, 211, 238, .6); }
+
+    header { margin-bottom: 2rem; }
+    header h1 {
+      margin: 0 0 0.7rem;
+      font-family: var(--display);
+      font-size: clamp(2.2rem, 5.4vw, 3.8rem);
+      font-weight: 700;
+      line-height: 1.05;
+      text-shadow: 4px 4px 0 #4a28a0, 0 0 26px rgba(184, 107, 255, .45);
+    }
+    header h1::after { content: ""; display: inline-block; width: .14em; height: .8em; margin-left: .12em; background: var(--text); vertical-align: -0.05em; animation: blink 1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
+    header p { margin: 0; max-width: 56ch; color: var(--text); font-size: 0.98rem; line-height: 1.55; text-shadow: 2px 2px 0 #0a0624; }
+
+    .flash-list { display: flex; flex-direction: column; gap: 0.7rem; margin-bottom: 1.5rem; }
+    .flash {
+      padding: 0.85rem 1rem;
+      border: 3px solid var(--border);
+      border-radius: 6px;
+      background: var(--panel);
+      font-size: 0.9rem;
+      box-shadow: 4px 4px 0 #1a1050;
+    }
+    .flash.error { border-color: var(--error); color: #ffd6cf; box-shadow: 4px 4px 0 #5a1f2a, 0 0 16px rgba(255, 122, 107, .35); }
+    .flash.success { border-color: var(--cyan); color: #c9fbff; box-shadow: 4px 4px 0 #0b6c85, 0 0 16px rgba(34, 211, 238, .35); }
+
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.4rem; }
+    .tab-btn {
+      padding: 0.8rem 1rem;
+      border: 3px solid var(--purple);
+      border-radius: 8px;
+      background: rgba(12, 6, 40, .85);
+      color: var(--muted);
+      font-family: var(--display);
+      font-size: 1.15rem;
+      font-weight: 500;
+      cursor: pointer;
+      box-shadow: 4px 4px 0 #3b1a7a;
+      transition: transform .1s, color .15s, box-shadow .15s, background .15s;
+    }
+    .tab-btn:hover { color: var(--cyan); border-color: var(--cyan); }
+    .tab-btn.active {
+      color: #04141c; background: var(--cyan); border-color: #8cf3ff;
+      box-shadow: 4px 4px 0 #0b6c85, 0 0 24px rgba(34, 211, 238, .55);
+      transform: translate(0, 0);
+    }
+    .tab-btn:focus-visible, .btn:focus-visible, .back-link:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+
+    .card {
+      position: relative;
+      background: var(--panel);
+      border: 3px solid var(--purple);
+      border-radius: 6px;
+      padding: 1.9rem;
+      box-shadow: 6px 6px 0 #2a1470, 0 0 28px rgba(184, 107, 255, .45);
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border: 2px dashed rgba(140, 150, 255, .18);
+      pointer-events: none;
+    }
+
+    .panel { display: none; position: relative; }
+    .panel.active { display: block; }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.2rem; }
+    .field { display: flex; flex-direction: column; gap: 0.45rem; }
+
+    label { font-family: var(--display); font-size: 1.02rem; font-weight: 500; color: var(--orange); letter-spacing: .02em; }
+    .hint { font-size: 0.76rem; color: var(--muted); line-height: 1.45; }
+    .hint code, code { color: var(--orange); background: rgba(8, 5, 32, .9); border: 2px solid var(--border); padding: 0.05rem 0.35rem; font-size: .9em; }
+
+    input, select {
+      width: 100%;
+      padding: 0.65rem 0.8rem;
+      border: 3px solid rgba(140, 150, 255, .4);
+      border-radius: 4px;
+      background: var(--panel-2);
+      color: var(--text);
+      font-family: var(--body);
+      font-size: 0.92rem;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    input::placeholder { color: #7a73b8; }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--cyan);
+      box-shadow: 3px 3px 0 #0b6c85, 0 0 18px rgba(34, 211, 238, .35);
+    }
+    input[type="file"] { padding: 0.5rem; cursor: pointer; }
+    input[type="file"]::file-selector-button {
+      margin-right: 0.8rem; padding: 0.4rem 0.9rem;
+      border: 3px solid var(--pink); border-radius: 4px;
+      background: rgba(12, 6, 40, .9); color: var(--text);
+      font-family: var(--display); font-size: 1rem; cursor: pointer;
+    }
+    select option { background: #12102e; }
+
+    .actions { margin-top: 1.6rem; display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem;
+      padding: 0.7rem 1.4rem;
+      border: 3px solid #8cf3ff; border-radius: 8px;
+      background: var(--cyan); color: #04141c;
+      font-family: var(--display); font-size: 1.12rem; font-weight: 500;
+      cursor: pointer; text-decoration: none;
+      box-shadow: 4px 4px 0 #0b6c85, 0 0 22px rgba(34, 211, 238, .5);
+      transition: transform .1s, box-shadow .15s;
+    }
+    .btn:hover { transform: translate(2px, 2px); box-shadow: 2px 2px 0 #0b6c85, 0 0 32px rgba(34, 211, 238, .85); }
+    .btn:active { transform: translate(4px, 4px); box-shadow: 0 0 0 #0b6c85; }
+    .btn.secondary {
+      background: rgba(12, 6, 40, .8); color: var(--text); border-color: var(--pink);
+      box-shadow: 4px 4px 0 #3b1a7a, 0 0 16px rgba(255, 110, 199, .35);
+    }
+    .btn.secondary:hover { box-shadow: 2px 2px 0 #3b1a7a, 0 0 26px rgba(255, 110, 199, .7); }
+
+    .result-box {
+      position: relative;
+      margin-top: 1.9rem;
+      padding: 1.25rem 1.35rem;
+      border: 3px solid var(--orange);
+      border-radius: 6px;
+      background: var(--panel-2);
+      box-shadow: 4px 4px 0 #6a4310, 0 0 22px rgba(255, 176, 58, .3);
+    }
+    .result-box h2 { margin: 0 0 0.9rem; font-family: var(--display); font-size: 1.6rem; font-weight: 700; color: var(--orange); text-shadow: 2px 2px 0 #6a4310; }
+
+    .metrics { display: flex; flex-wrap: wrap; gap: 2rem; }
+    .metric .label { font-size: 0.78rem; color: var(--muted); }
+    .metric .value { font-family: var(--display); font-size: 1.9rem; font-weight: 700; margin-top: 0.2rem; color: #ffe27a; text-shadow: 2px 2px 0 #6a4310, 0 0 14px rgba(255, 210, 90, .45); }
+
+    .table-wrap { overflow-x: auto; margin-top: 1.25rem; border: 3px solid var(--border); border-radius: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 0.55rem 0.8rem; text-align: left; border-bottom: 2px solid rgba(140, 150, 255, .2); white-space: nowrap; }
+    th { background: rgba(34, 211, 238, .12); color: var(--cyan); font-family: var(--display); font-size: 1rem; font-weight: 500; }
+    tbody tr:hover td { background: rgba(184, 107, 255, .14); }
+    tr:last-child td { border-bottom: none; }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1rem; }
+    .pill { background: rgba(255, 110, 199, .12); border: 3px solid var(--pink); padding: 0.2rem 0.7rem; border-radius: 4px; font-size: 0.82rem; box-shadow: 3px 3px 0 #5a1f50; }
+
+    @media (max-width: 640px) {
+      .planet { width: 90px; opacity: .55; right: 1vw; }
+      .moon { display: none; }
+      .card { padding: 1.3rem; }
+      .tabs { gap: .6rem; }
+      .tab-btn { font-size: 1rem; padding: .7rem .4rem; }
+      body { padding-bottom: 11rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      html { scroll-behavior: auto; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="starfield" aria-hidden="true"></canvas>
+  <canvas id="scene" class="px" aria-hidden="true"></canvas>
+  <canvas id="bigplanet" class="planet px" aria-hidden="true"></canvas>
+  <canvas id="moon" class="moon px" aria-hidden="true"></canvas>
+
+  <div class="container">
+    <div class="topbar">
+      <a href="{{ url_for('home') }}" class="back-link">&larr; Back to Home</a>
+    </div>
+
+    <header>
+      <h1>Variable Star Workspace</h1>
+      <p>Classify a single star manually or upload a bulk SuperWASP CSV file to generate predicted classes.</p>
+    </header>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-list">
+          {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% set tab = active_tab | default('manual') %}
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab-btn {% if tab == 'manual' %}active{% endif %}" data-tab="manual">
+        Manual Entry
+      </button>
+      <button type="button" class="tab-btn {% if tab == 'bulk' %}active{% endif %}" data-tab="bulk">
+        Bulk CSV Upload
+      </button>
+    </div>
+
+    <div class="card">
+      <section class="panel {% if tab == 'manual' %}active{% endif %}" id="panel-manual">
+        <form action="{{ url_for('predict_manual') }}" method="POST">
+          <div class="grid">
+            <div class="field">
+              <label for="star_id">Star ID</label>
+              <input id="star_id" name="star_id" type="text" placeholder="1SWASP_J..." value="{{ manual_input.star_id if manual_input else '' }}" />
+            </div>
+
+            <div class="field">
+              <label for="period_length">Period Length *</label>
+              <input id="period_length" name="period_length" type="number" step="any" required value="{{ manual_input.period_length if manual_input else '' }}" />
+            </div>
+
+            <div class="field">
+              <label for="ra">RA *</label>
+              <input id="ra" name="ra" type="number" step="any" required value="{{ manual_input.ra if manual_input else '' }}" />
+            </div>
+
+            <div class="field">
+              <label for="dec">Dec *</label>
+              <input id="dec" name="dec" type="number" step="any" required value="{{ manual_input.dec if manual_input else '' }}" />
+            </div>
+
+            <div class="field">
+              <label for="max_magnitude">Maximum Magnitude *</label>
+              <input id="max_magnitude" name="max_magnitude" type="number" step="any" required value="{{ manual_input.max_magnitude if manual_input else '' }}" />
+            </div>
+
+            <div class="field">
+              <label for="mini_magnitude">Minimum Magnitude *</label>
+              <input id="mini_magnitude" name="mini_magnitude" type="number" step="any" required value="{{ manual_input.mini_magnitude if manual_input else '' }}" />
+            </div>
+
+            <div class="field">
+              <label for="mean_magnitude">Mean Magnitude *</label>
+              <input id="mean_magnitude" name="mean_magnitude" type="number" step="any" required value="{{ manual_input.mean_magnitude if manual_input else '' }}" />
+            </div>
+
+            <div class="field">
+              <label for="amplitude">Amplitude *</label>
+              <input id="amplitude" name="amplitude" type="number" step="any" required value="{{ manual_input.amplitude if manual_input else '' }}" />
+            </div>
+
+            <div class="field">
+              <label for="folding_flag">Folding Flag</label>
+              {% set ff = manual_input.folding_flag if manual_input else 'Uncertain' %}
+              <select id="folding_flag" name="folding_flag">
+                <option value="Uncertain" {% if ff == 'Uncertain' %}selected{% endif %}>Uncertain</option>
+                <option value="Folded" {% if ff == 'Folded' %}selected{% endif %}>Folded</option>
+                <option value="Unfolded" {% if ff == 'Unfolded' %}selected{% endif %}>Unfolded</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="sigma">Sigma</label>
+              <input id="sigma" name="sigma" type="number" step="any" value="{{ manual_input.sigma if manual_input else '0.0' }}" />
+            </div>
+
+            <div class="field">
+              <label for="class_count">Class Count</label>
+              <input id="class_count" name="class_count" type="number" step="1" value="{{ manual_input.class_count if manual_input else '3' }}" />
+            </div>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="btn">Predict Star Class</button>
+            <button type="button" id="sample-data-btn" class="btn secondary">Fill Sample Data</button>
+          </div>
+        </form>
+
+        {% if manual_result is defined and manual_result is not none %}
+          <div class="result-box">
+            <h2>Prediction Result</h2>
+            <div class="metrics">
+              {% if manual_result is mapping %}
+                {% for k, v in manual_result.items() %}
+                  <div class="metric">
+                    <div class="label">{{ k }}</div>
+                    <div class="value">{{ v }}</div>
+                  </div>
+                {% endfor %}
+              {% else %}
+                <div class="metric">
+                  <div class="label">Predicted Class</div>
+                  <div class="value">{{ manual_result }}</div>
+                </div>
+              {% endif %}
+            </div>
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="panel {% if tab == 'bulk' %}active{% endif %}" id="panel-bulk">
+        <form action="{{ url_for('predict_bulk') }}" method="POST" enctype="multipart/form-data">
+          <div class="field">
+            <label for="csv_file">Upload CSV File (.csv)</label>
+            <input id="csv_file" name="csv_file" type="file" accept=".csv" required />
+            <span class="hint">Output CSV will include a <code>class</code> column and be available for download.</span>
+          </div>
+
+          <div class="actions">
+            <button type="submit" class="btn">Run Bulk Prediction</button>
+          </div>
+        </form>
+
+        {% if bulk_summary %}
+          <div class="result-box">
+            <h2>Bulk Prediction Summary</h2>
+            <div class="metrics">
+              <div class="metric">
+                <div class="label">Total Rows Predicted</div>
+                <div class="value">{{ bulk_summary.total_rows }}</div>
+              </div>
+              <div class="metric">
+                <div class="label">Output File</div>
+                <div class="value" style="font-size: 1.1rem;">{{ bulk_summary.output_filename }}</div>
+              </div>
+            </div>
+
+            {% if bulk_summary.class_counts %}
+              <div class="pill-row">
+                {% for cls_name, count in bulk_summary.class_counts.items() %}
+                  <span class="pill">{{ cls_name }}: <strong>{{ count }}</strong></span>
+                {% endfor %}
+              </div>
+            {% endif %}
+
+            <div class="actions">
+              <a href="{{ url_for('download_prediction', filename=bulk_summary.output_filename) }}" class="btn">
+                Download Predicted CSV
+              </a>
+            </div>
+
+            {% if bulk_summary.preview_rows %}
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      {% for col in bulk_summary.preview_cols %}
+                        <th>{{ col }}</th>
+                      {% endfor %}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for row in bulk_summary.preview_rows %}
+                      <tr>
+                        {% for col in bulk_summary.preview_cols %}
+                          <td>{{ row.get(col, '') }}</td>
+                        {% endfor %}
+                      </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            {% endif %}
+          </div>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      /* ---------- tabs (unchanged logic) ---------- */
+      const tabButtons = document.querySelectorAll(".tab-btn");
+      const panels = {
+        manual: document.getElementById("panel-manual"),
+        bulk: document.getElementById("panel-bulk"),
+      };
+
+      tabButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const target = btn.dataset.tab;
+          tabButtons.forEach((b) => b.classList.toggle("active", b.dataset.tab === target));
+          Object.entries(panels).forEach(([key, el]) => {
+            el.classList.toggle("active", key === target);
+          });
+          const url = new URL(window.location);
+          url.searchParams.set("tab", target);
+          window.history.replaceState({}, "", url);
+        });
+      });
+
+      /* ---------- sample data (unchanged logic) ---------- */
+      const sampleBtn = document.getElementById("sample-data-btn");
+      if (sampleBtn) {
+        const samples = [
+          {
+            star_id: "1SWASP_J000112.45+231408.1",
+            period_length: "0.42185",
+            ra: "0.301875",
+            dec: "23.23558",
+            max_magnitude: "13.12",
+            mini_magnitude: "13.58",
+            mean_magnitude: "13.34",
+            amplitude: "0.46",
+            folding_flag: "Folded",
+            sigma: "0.018",
+            class_count: "3",
+          },
+          {
+            star_id: "1SWASP_J053412.19-052314.6",
+            period_length: "1.8742",
+            ra: "83.55079",
+            dec: "-5.38739",
+            max_magnitude: "12.45",
+            mini_magnitude: "12.71",
+            mean_magnitude: "12.57",
+            amplitude: "0.26",
+            folding_flag: "Uncertain",
+            sigma: "0.012",
+            class_count: "4",
+          },
+          {
+            star_id: "1SWASP_J182209.83+410522.0",
+            period_length: "0.1489",
+            ra: "275.54096",
+            dec: "41.08944",
+            max_magnitude: "14.05",
+            mini_magnitude: "14.62",
+            mean_magnitude: "14.31",
+            amplitude: "0.57",
+            folding_flag: "Folded",
+            sigma: "0.024",
+            class_count: "3",
+          },
+        ];
+        let sampleIdx = 0;
+
+        sampleBtn.addEventListener("click", () => {
+          const data = samples[sampleIdx % samples.length];
+          sampleIdx += 1;
+          Object.entries(data).forEach(([id, val]) => {
+            const el = document.getElementById(id);
+            if (el) el.value = val;
+          });
+        });
+      }
+
+      /* ---------- theme visuals ---------- */
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+      function planet(el, w, h, cx, cy, r, cols, ring) {
+        el.width = w; el.height = h;
+        const c = el.getContext("2d");
+        const arc = (front) => {
+          c.fillStyle = "#ffd98a";
+          for (let a = 0; a < 6.283; a += 0.025) {
+            if ((Math.sin(a) > 0) !== front) continue;
+            const px = Math.cos(a) * r * 1.9, py = Math.sin(a) * r * 0.42, t = -0.3;
+            c.fillRect(Math.round(cx + px * Math.cos(t) - py * Math.sin(t)), Math.round(cy + px * Math.sin(t) + py * Math.cos(t)), 1, 1);
+          }
+        };
+        if (ring) arc(false);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy) / r;
+          if (d > 1) continue;
+          const v = 0.4 + ((dx + dy) / (2 * r)) * 0.5 + d * 0.12;
+          c.fillStyle = cols[Math.max(0, Math.min(cols.length - 1, Math.floor(v * cols.length)))];
+          c.fillRect(x, y, 1, 1);
+        }
+        if (ring) arc(true);
+      }
+      planet(document.getElementById("bigplanet"), 44, 30, 22, 15, 9, ["#ffc3ef", "#e57bd8", "#a24fd0", "#5b2e9c", "#2b1a66"], true);
+      planet(document.getElementById("moon"), 14, 14, 7, 7, 6, ["#ffd08a", "#ff9d4d", "#d9622b", "#8a3320", "#4a1a1a"], false);
+
+      /* starfield (same logic, pixel style) */
+      const sf = document.getElementById("starfield"), sctx = sf.getContext("2d");
+      const tints = ["#ffffff", "#cfd8ff", "#ffd98a", "#ffb3dd", "#a8fff0"];
+      let stars = [], shooter = null, w, h;
+      function resizeStars() {
+        w = window.innerWidth; h = window.innerHeight;
+        sf.width = w; sf.height = h;
+        const count = Math.floor((w * h) / 5500);
+        stars = Array.from({ length: count }, () => ({
+          x: Math.floor(Math.random() * w), y: Math.floor(Math.random() * h),
+          z: Math.random() < 0.1 ? 3 : Math.random() < 0.5 ? 2 : 1,
+          t: Math.random() * 6.28, s: Math.random() * 0.04 + 0.01,
+          c: tints[Math.floor(Math.random() * tints.length)]
+        }));
+      }
+      function drawStars() {
+        sctx.clearRect(0, 0, w, h);
+        for (const s of stars) {
+          s.t += s.s;
+          sctx.globalAlpha = 0.35 + 0.65 * Math.abs(Math.sin(s.t));
+          sctx.fillStyle = s.c;
+          if (s.z === 3) { sctx.fillRect(s.x - 2, s.y, 6, 2); sctx.fillRect(s.x, s.y - 2, 2, 6); }
+          else sctx.fillRect(s.x, s.y, s.z * 2, s.z * 2);
+        }
+        sctx.globalAlpha = 1;
+        if (shooter) {
+          for (let i = 0; i < 12; i++) {
+            sctx.fillStyle = "rgba(255,255,255," + (1 - i / 12) + ")";
+            sctx.fillRect(Math.round(shooter.x - i * shooter.vx * 0.9), Math.round(shooter.y - i * shooter.vy * 0.9), 4, 4);
+          }
+          shooter.x += shooter.vx; shooter.y += shooter.vy;
+          if (++shooter.life > 70) shooter = null;
+        } else if (Math.random() < 0.004) {
+          shooter = { x: Math.random() * w * 0.6, y: Math.random() * h * 0.35, vx: 9, vy: 4, life: 0 };
+        }
+      }
+
+      /* pixel landscape */
+      const sc = document.getElementById("scene"), cx2 = sc.getContext("2d"), P = 5;
+      let W, H;
+      function sizeScene() { W = Math.ceil(window.innerWidth / P); H = Math.ceil(sc.clientHeight / P); sc.width = W; sc.height = H; }
+      function blob(x, y, rw, rh, col) {
+        cx2.fillStyle = col; rw = Math.round(rw); rh = Math.max(1, Math.round(rh));
+        for (let j = -rh; j <= rh; j++) { const ww = Math.floor(rw * Math.sqrt(1 - (j * j) / (rh * rh + 0.01))); cx2.fillRect(Math.round(x - ww), Math.round(y + j), ww * 2, 1); }
+      }
+      function cloud(x, y, s) {
+        blob(x, y, 13 * s, 4 * s, "#5d34b8"); blob(x - 6 * s, y - 2 * s, 8 * s, 4 * s, "#b45bff");
+        blob(x + 5 * s, y - 3 * s, 9 * s, 4 * s, "#ff7ad9"); blob(x + 4 * s, y - 5 * s, 5 * s, 2 * s, "#ffb7e4");
+      }
+      function mount(col, ridge, base, a1, f1, a2, f2, ph) {
+        for (let x = 0; x < W; x++) {
+          const y = Math.round(base + Math.sin(x * f1 + ph) * a1 + Math.sin(x * f2 + ph * 2.3) * a2);
+          cx2.fillStyle = col; cx2.fillRect(x, y, 1, H - y);
+          cx2.fillStyle = ridge; cx2.fillRect(x, y, 1, 1);
+        }
+      }
+      function drawScene(t) {
+        cx2.clearRect(0, 0, W, H);
+        for (let k = 0; k < 6; k++) cloud(((k * (W / 5) + t * (1.6 + (k % 3) * 0.5)) % (W + 80)) - 40, H * (0.36 + 0.05 * (k % 3)), 1 + (k % 2) * 0.3);
+        mount("#4a3aa8", "#8c6cff", H * 0.55, 6, 0.045, 3, 0.13, 1);
+        for (let k = 0; k < 4; k++) cloud(((k * (W / 3.2) + 20 + t * 2.4) % (W + 80)) - 40, H * 0.6 + (k % 2) * 3, 0.9);
+        mount("#2d1f78", "#5b4bd0", H * 0.68, 5, 0.06, 3, 0.17, 4);
+        mount("#150d40", "#2e2188", H * 0.8, 4, 0.08, 2, 0.21, 7);
+      }
+
+      let last = 0;
+      function frame(ts) {
+        drawStars();
+        if (ts - last > 95) { last = ts; drawScene(ts / 1000); }
+        if (!reduce) requestAnimationFrame(frame);
+      }
+      function resizeAll() { resizeStars(); sizeScene(); }
+      window.addEventListener("resize", () => { resizeAll(); if (reduce) frame(1000); });
+      resizeAll();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>

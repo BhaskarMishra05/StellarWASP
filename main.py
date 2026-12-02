@@ -1,58 +1,57 @@
-import sys
+
+from src.components.data_transformation import Data_Transformation
+from src.components.model_trainer import Model_Trainer
+from src.components.data_inhibition import Data_Inhibition
+from src.utilities import load_object
 import os
-from src.logger import logging
-from src.exception import CustomException
-from src.Components.data_transformation import Data_Transformation
-from src.Components.model_trainer import Model_Trainer
 
-if __name__ == "__main__":
-    try:
-        transformer = Data_Transformation()
 
-        # 1. Metadata Stage (Extrinsic vs Intrinsic)
-        print("Running Metadata stage transformation...")
-        _, meta_train_arr, meta_test_arr = transformer.tranformation_initiator_metadata(
-            training_data=os.path.join('archive', 'data', 'metadata', 'metadata_train.csv'),
-            testing_data=os.path.join('archive', 'data', 'metadata', 'metadata_test.csv'),
-            sampling_strategy='auto'
-        )
+metadata_raw_file_path: str = os.path.join("archive", "data", "metadata", "metadata_raw.csv")
+metadata_train_file_path: str = os.path.join("archive", "data", "metadata", "metadata_train.csv")
+metadata_test_file_path: str = os.path.join("archive", "data", "metadata", "metadata_test.csv")
 
-        # 2. Eclipsing Stage (EA_EB vs EW)
-        print("Running Eclipsing stage transformation...")
-        _, eclip_train_arr, eclip_test_arr = transformer.tranformation_initiator_eclipsing(
-            training_data=os.path.join('archive', 'data', 'eclipsing', 'eclipsing_train.csv'),
-            testing_data=os.path.join('archive', 'data', 'eclipsing', 'eclipsing_test.csv'),
-            sampling_strategy='auto'
-        )
+# ECLIPSING SPLIT ------
+eclipsing_raw_file_path: str = os.path.join("archive", "data", "eclipsing", "eclipsing_raw.csv")
+eclipsing_train_file_path: str = os.path.join("archive", "data", "eclipsing", "eclipsing_train.csv")
+eclipsing_test_file_path: str = os.path.join("archive", "data", "eclipsing", "eclipsing_test.csv")
 
-        # 3. Intrinsic Stage (Pulsator vs Rotator)
-        print("Running Intrinsic stage transformation...")
-        _, intr_train_arr, intr_test_arr = transformer.tranformation_initiator_intrinsic(
-            training_data=os.path.join('archive', 'data', 'intrinsic', 'intrinsic_train.csv'),
-            testing_data=os.path.join('archive', 'data', 'intrinsic', 'intrinsic_test.csv'),
-            sampling_strategy='auto'
-        )
+# INTRINSIC SPLIT -------
+intrinsic_raw_file_path: str = os.path.join("archive", "data", "intrinsic", "intrinsic_raw.csv")
+intrinsic_train_file_path: str = os.path.join("archive", "data", "intrinsic", "intrinsic_train.csv")
+intrinsic_test_file_path: str = os.path.join("archive", "data", "intrinsic", "intrinsic_test.csv")
 
-        print("Data transformation and preprocessors completed successfully.")
-        logging.info("Data transformation pipeline completed successfully.")
 
-        # 4. Model Training & Evaluation Pipeline
-        print("Initializing Model Trainer pipeline...")
-        trainer = Model_Trainer()
-        trainer.initiate_model_trainer(
-            meta_train_arr=meta_train_arr,
-            meta_test_arr=meta_test_arr,
-            eclip_train_arr=eclip_train_arr,
-            eclip_test_arr=eclip_test_arr,
-            intr_train_arr=intr_train_arr,
-            intr_test_arr=intr_test_arr
-        )
+dt = Data_Transformation()
+mt = Model_Trainer()
 
-        print("Pipeline execution, model training, and metrics evaluation completed successfully.")
-        logging.info("Main pipeline execution completed successfully.")
+# CHANGED
+m_train_arry, m_test_array, m_train_ids, m_test_ids = dt.metadata_initator(
+    train_df=metadata_train_file_path,
+    test_df=metadata_test_file_path
+)
 
-    except Exception as e:
-        error_msg = CustomException(e, sys)
-        logging.error(str(error_msg))
-        print(f"Error: {error_msg}")
-        sys.exit(1)
+# CHANGED
+e_train_array, e_test_array, e_train_ids, e_test_ids = dt.eclipsing_initator(
+    train_df=eclipsing_train_file_path,
+    test_df=eclipsing_test_file_path
+)
+
+# CHANGED
+i_train_array, i_test_array, i_train_ids, i_test_ids = dt.intrinsic_initator(
+    train_df=intrinsic_train_file_path,
+    test_df=intrinsic_test_file_path
+)
+
+m_pre = load_object(file_path=dt.config.metadata_preprocessing_file_path)
+e_pre = load_object(file_path=dt.config.eclipsing_preprocessing_file_path)
+i_pre = load_object(file_path=dt.config.intrinsic_preprocessing_file_path)
+
+# CHANGED
+mt.model_runner(
+    m_train_arry, m_test_array,
+    e_train_array, e_test_array,
+    i_train_array, i_test_array,
+    m_train_ids, m_test_ids,
+    e_train_ids, e_test_ids,
+    i_train_ids, i_test_ids
+)

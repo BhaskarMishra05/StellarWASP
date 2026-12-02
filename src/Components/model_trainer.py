@@ -1,227 +1,100 @@
 import os
-import sys
-import numpy as np
 from dataclasses import dataclass
-from sklearn.neighbors import KNeighborsClassifier
-from sklearn.ensemble import RandomForestClassifier
+
+from sklearn.ensemble import ExtraTreesClassifier
 from sklearn.metrics import accuracy_score, confusion_matrix
 
-from src.exception import CustomException
-from src.logger import logging
 from src.utilities import save_object
 
 
 @dataclass
 class Model_Trainer_Config:
-    metadata_model_path: str = os.path.join('archive', 'model', 'metadata', 'metadata_model.pkl')
-    eclipsing_model_path: str = os.path.join('archive', 'model', 'eclipsing', 'eclipsing_model.pkl')
-    intrinsic_model_path: str = os.path.join('archive', 'model', 'intrinsic', 'intrinsic_model.pkl')
+    metadata_model_file_path: str = os.path.join(
+        "archive", "model", "metadata", "metadata_model.pkl"
+    )
+    eclipsing_model_file_path: str = os.path.join(
+        "archive", "model", "eclipsing", "eclipsing_model.pkl"
+    )
+    intrinsic_model_file_path: str = os.path.join(
+        "archive", "model", "intrinsic", "intrinsic_model.pkl"
+    )
 
 
 class Model_Trainer:
+
     def __init__(self):
         self.config = Model_Trainer_Config()
 
-    def train_knn_stage(self, train_arr: np.ndarray, test_arr: np.ndarray, model_save_path: str, stage_name: str) -> KNeighborsClassifier:
-        """Trains a KNeighborsClassifier on the array slice and serializes the pkl artifact."""
-        try:
-            logging.info(f"Starting KNN training for: {stage_name}")
+    def model_runner(self, metadata_train_array, metadata_test_array,
+                     eclipsing_train_array, eclipsing_test_array,
+                     inrinsic_train_array, inrinsic_test_array,
+                     m_train_ids, m_test_ids,
+                     e_train_ids, e_test_ids,
+                     i_train_ids, i_test_ids):
 
-            X_train, y_train = train_arr[:, :-1], train_arr[:, -1].astype(int)
-            X_test, y_test = test_arr[:, :-1], test_arr[:, -1].astype(int)
+        X_meta_train = metadata_train_array[:, :-1]
+        y_meta_train = metadata_train_array[:, -1].astype(int)
+        X_meta_test = metadata_test_array[:, :-1]
+        y_meta_test = metadata_test_array[:, -1].astype(int)
 
-            knn = RandomForestClassifier()
-            knn.fit(X_train, y_train)
+        X_ecl_train = eclipsing_train_array[:, :-1]
+        y_ecl_train = eclipsing_train_array[:, -1].astype(int)
+        X_ecl_test = eclipsing_test_array[:, :-1]
+        y_ecl_test = eclipsing_test_array[:, -1].astype(int)
 
-            train_preds = knn.predict(X_train)
-            test_preds = knn.predict(X_test)
+        X_int_train = inrinsic_train_array[:, :-1]
+        y_int_train = inrinsic_train_array[:, -1].astype(int)
+        X_int_test = inrinsic_test_array[:, :-1]
+        y_int_test = inrinsic_test_array[:, -1].astype(int)
 
-            train_acc = accuracy_score(y_train, train_preds)
-            test_acc = accuracy_score(y_test, test_preds)
-
-            print("=" * 65)
-            print(f"STAGE: {stage_name}")
-            print("=" * 65)
-            print(f"Train Accuracy : {train_acc * 100:.2f}%")
-            print(f"Test Accuracy  : {test_acc * 100:.2f}%")
-            print("\nConfusion Matrix (Test Partition):")
-            print(confusion_matrix(y_test, test_preds))
-            print("=" * 65)
-
-            os.makedirs(os.path.dirname(model_save_path), exist_ok=True)
-            save_object(file_path=model_save_path, obj=knn)
-            logging.info(f"Saved {stage_name} model artifact to: {model_save_path}")
-
-            return knn
-
-        except Exception as e:
-            raise CustomException(e, sys)
-
-    def evaluate_soft_join(self, meta_model: KNeighborsClassifier, eclip_model: KNeighborsClassifier, 
-                           intr_model: KNeighborsClassifier, meta_test_arr: np.ndarray, 
-                           threshold: float = 0.45):
-        """Executes soft probability join across all 3 models with a 45% confidence threshold and proper 4-class true labels."""
-        try:
-            logging.info("Executing soft probability join verification across test set...")
-            X_test_meta = meta_test_arr[:, :-1]
-
-            # 1. Stage 1 probabilities (Extrinsic vs Intrinsic)
-            p_meta = meta_model.predict_proba(X_test_meta)
-            p_ext = p_meta[:, 0]
-            p_intr = p_meta[:, 1]
-
-            # 2. Stage 2A probabilities (EA_EB vs EW)
-            p_eclip = eclip_model.predict_proba(X_test_meta)
-            p_ea_eb_cond = p_eclip[:, 0]
-            p_ew_cond = p_eclip[:, 1]
-
-            # 3. Stage 2B probabilities (Pulsator vs Rotator)
-            p_intr_stage = intr_model.predict_proba(X_test_meta)
-            p_puls_cond = p_intr_stage[:, 0]
-            p_rot_cond = p_intr_stage[:, 1]
-
-            # 4. Soft Joint Bayesian Probability Product
-            p_EA_EB = p_ext * p_ea_eb_cond
-            p_EW = p_ext * p_ew_cond
-            p_Pulsator = p_intr * p_puls_cond
-            p_Rotator = p_intr * p_rot_cond
-
-            # 5. Posterior Normalization
-            sum_p = p_EA_EB + p_EW + p_Pulsator + p_Rotator + 1e-12
-            joint_probs = np.vstack([
-                p_EA_EB / sum_p,
-                p_EW / sum_p,
-                p_Pulsator / sum_p,
-                p_Rotator / sum_p
-            ]).T
-
-            max_prob = np.max(joint_probs, axis=1)
-            predicted_classes = np.argmax(joint_probs, axis=1)
-
-            # 6. Load original test CSV to extract true 4-class labels for accurate evaluation
-            test_csv_path = os.path.join('archive', 'data', 'metadata', 'metadata_test.csv')
-            if not os.path.exists(test_csv_path):
-                test_csv_path = os.path.join('archive', 'data', 'unseen_validation_50k.csv')
-            
-            import pandas as pd
-            test_raw_df = pd.read_csv(test_csv_path)
-            
-            target_col = next((c for c in ['classification', 'Classification', 'target'] if c in test_raw_df.columns), 'Classification')
-            target_map = {'EA_EB': 0, 'EA/EB': 0, 'EW': 1, 'Pulsator': 2, 'Rotator': 3}
-            y_true_4class = test_raw_df[target_col].replace({'EA/EB': 'EA_EB'}).map(target_map).values
-
-            # Align lengths if test subset differs
-            min_len = min(len(max_prob), len(y_true_4class))
-            max_prob = max_prob[:min_len]
-            predicted_classes = predicted_classes[:min_len]
-            y_true_4class = y_true_4class[:min_len]
-
-            # 7. Confidence Gating (Threshold = 0.45)
-            accepted_mask = (max_prob >= threshold) & ~np.isnan(y_true_4class)
-            coverage = (np.sum(accepted_mask) / len(max_prob)) * 100.0
-
-            y_true_confident = y_true_4class[accepted_mask].astype(int)
-            y_pred_confident = predicted_classes[accepted_mask]
-
-            combined_acc = accuracy_score(y_true_confident, y_pred_confident) if len(y_true_confident) > 0 else 0.0
-            conf_matrix = confusion_matrix(y_true_confident, y_pred_confident, labels=[0, 1, 2, 3]) if len(y_true_confident) > 0 else np.zeros((4,4))
-
-            print("\n" + "=" * 65)
-            print("SOFT JOIN PIPELINE INTEGRITY AUDIT & COMBINED METRICS")
-            print("=" * 65)
-            print(f"Operating Threshold        : {threshold:.2f} (45%)")
-            print(f"Total Evaluated Test Stars : {len(max_prob):,}")
-            print(f"Accepted Confident Stars   : {np.sum(accepted_mask):,} ({coverage:.2f}%)")
-            print(f"Routed to 'Unknown'        : {np.sum(~accepted_mask):,} ({100.0 - coverage:.2f}%)")
-            print(f"Overall Combined Accuracy  : {combined_acc * 100:.2f}% (on accepted confident stars)")
-            print("\nCombined Confusion Matrix (Classes: EA_EB, EW, Pulsator, Rotator):")
-            print(conf_matrix)
-            print("=" * 65 + "\n")
-
-        except Exception as e:
-            raise CustomException(e, sys)
-
-    def initiate_model_trainer(self, meta_train_arr: np.ndarray, meta_test_arr: np.ndarray,
-                               eclip_train_arr: np.ndarray, eclip_test_arr: np.ndarray,
-                               intr_train_arr: np.ndarray, intr_test_arr: np.ndarray):
-        """Trains 3 independent KNN models, evaluates soft join, and saves their .pkl artifacts."""
-        try:
-            # 1. Stage 1: Metadata Model (Extrinsic vs Intrinsic)
-            meta_knn = self.train_knn_stage(
-                train_arr=meta_train_arr,
-                test_arr=meta_test_arr,
-                model_save_path=self.config.metadata_model_path,
-                stage_name="STAGE 1 - METADATA CLASSIFIER"
+        def create_model():
+            return ExtraTreesClassifier(
+                n_estimators=300,
+                max_depth=None,
+                min_samples_split=2,
+                min_samples_leaf=1,
+                max_features="sqrt",
+                class_weight="balanced",
+                random_state=42,
+                n_jobs=-1
             )
 
-            # 2. Stage 2A: Eclipsing Binary Model (EA_EB vs EW)
-            eclip_knn = self.train_knn_stage(
-                train_arr=eclip_train_arr,
-                test_arr=eclip_test_arr,
-                model_save_path=self.config.eclipsing_model_path,
-                stage_name="STAGE 2A - ECLIPSING CLASSIFIER"
-            )
+        model_meta = create_model()
+        model_ecl = create_model()
+        model_int = create_model()
 
-            # 3. Stage 2B: Intrinsic Variable Model (Pulsator vs Rotator)
-            intr_knn = self.train_knn_stage(
-                train_arr=intr_train_arr,
-                test_arr=intr_test_arr,
-                model_save_path=self.config.intrinsic_model_path,
-                stage_name="STAGE 2B - INTRINSIC CLASSIFIER"
-            )
+        model_meta.fit(X_meta_train, y_meta_train)
+        meta_pred = model_meta.predict(X_meta_test)
 
-            # 4. Execute Soft Join Multiplicative Audit & Combined Metrics
-            self.evaluate_soft_join(
-                meta_model=meta_knn,
-                eclip_model=eclip_knn,
-                intr_model=intr_knn,
-                meta_test_arr=meta_test_arr,
-                threshold=0.45
-            )
+        print("Metadata Accuracy:",
+              round(accuracy_score(y_meta_test, meta_pred) * 100, 2), "%")
+        print("Metadata Confusion Matrix:\n",
+              confusion_matrix(y_meta_test, meta_pred))
 
-            return (
-                self.config.metadata_model_path,
-                self.config.eclipsing_model_path,
-                self.config.intrinsic_model_path
-            )
+        model_ecl.fit(X_ecl_train, y_ecl_train)
+        ecl_pred = model_ecl.predict(X_ecl_test)
 
-        except Exception as e:
-            raise CustomException(e, sys)
+        print("\nEclipsing Accuracy:",
+              round(accuracy_score(y_ecl_test, ecl_pred) * 100, 2), "%")
+        print("Eclipsing Confusion Matrix:\n",
+              confusion_matrix(y_ecl_test, ecl_pred))
 
+        model_int.fit(X_int_train, y_int_train)
+        int_pred = model_int.predict(X_int_test)
 
-if __name__ == "__main__":
-    from src.Components.data_transformation import Data_Transformation
+        print("\nIntrinsic Accuracy:",
+              round(accuracy_score(y_int_test, int_pred) * 100, 2), "%")
+        print("Intrinsic Confusion Matrix:\n",
+              confusion_matrix(y_int_test, int_pred))
 
-    # 1. Transform all 3 stage partitions
-    transformer = Data_Transformation()
+        overall_actual = list(y_ecl_test) + list(y_int_test)
+        overall_pred = list(ecl_pred) + list(int_pred)
 
-    _, meta_train_arr, meta_test_arr = transformer.tranformation_initiator_metadata(
-        training_data=os.path.join('archive', 'data', 'metadata', 'metadata_train.csv'),
-        testing_data=os.path.join('archive', 'data', 'metadata', 'metadata_test.csv')
-    )
+        print("\nOverall Accuracy:",
+              round(accuracy_score(overall_actual, overall_pred) * 100, 2), "%")
 
-    _, eclip_train_arr, eclip_test_arr = transformer.tranformation_initiator_eclipsing(
-        training_data=os.path.join('archive', 'data', 'eclipsing', 'eclipsing_train.csv'),
-        testing_data=os.path.join('archive', 'data', 'eclipsing', 'eclipsing_test.csv')
-    )
+        save_object(self.config.metadata_model_file_path, model_meta)
+        save_object(self.config.eclipsing_model_file_path, model_ecl)
+        save_object(self.config.intrinsic_model_file_path, model_int)
 
-    _, intr_train_arr, intr_test_arr = transformer.tranformation_initiator_intrinsic(
-        training_data=os.path.join('archive', 'data', 'intrinsic', 'intrinsic_train.csv'),
-        testing_data=os.path.join('archive', 'data', 'intrinsic', 'intrinsic_test.csv')
-    )
-
-    # 2. Train and export all 3 KNN model artifacts
-    trainer = Model_Trainer()
-    p1, p2, p3 = trainer.initiate_model_trainer(
-        meta_train_arr=meta_train_arr,
-        meta_test_arr=meta_test_arr,
-        eclip_train_arr=eclip_train_arr,
-        eclip_test_arr=eclip_test_arr,
-        intr_train_arr=intr_train_arr,
-        intr_test_arr=intr_test_arr
-    )
-
-    print("TRAINING FINISHED SUCCESSFULLY:")
-    print(f"  -> {p1}")
-    print(f"  -> {p2}")
-    print(f"  -> {p3}")
+        return model_meta, model_ecl, model_int
