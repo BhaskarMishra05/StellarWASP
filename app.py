@@ -1,5 +1,7 @@
 import os
 import uuid
+
+import pandas as pd
 from flask import (
     Flask,
     flash,
@@ -9,18 +11,14 @@ from flask import (
     send_file,
     url_for,
 )
-import pandas as pd
+from werkzeug.utils import secure_filename
 
-from src.exception import CustomException
 from src.logger import logging
 from src.pipeline.prediction_pipeline import CustomData, PredictionPipeline
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-app = Flask(
-    __name__,
-    template_folder=os.path.join(BASE_DIR, "Template"),
-)
+app = Flask(__name__, template_folder=os.path.join(BASE_DIR, "Template"))
 app.secret_key = os.environ.get("FLASK_SECRET_KEY", "stellarwasp-dev-secret-key")
 
 UPLOAD_DIR = os.path.join(BASE_DIR, "archive", "uploads")
@@ -33,13 +31,11 @@ pipeline = PredictionPipeline()
 
 @app.route("/", methods=["GET"])
 def home():
-    """Landing / intro page."""
     return render_template("home.html")
 
 
 @app.route("/explore", methods=["GET"])
 def explore():
-    """Prediction workspace (single manual entry & bulk CSV upload)."""
     tab = request.args.get("tab", "manual")
     if tab not in ("manual", "bulk"):
         tab = "manual"
@@ -48,11 +44,10 @@ def explore():
 
 @app.route("/predict/manual", methods=["POST"])
 def predict_manual():
-    """Mode 1: Single manual star entry from the web form."""
     try:
         form = request.form
 
-        star_id = form.get("star_id") or form.get("id") or "MANUAL_INPUT_1"
+        star_id = (form.get("star_id") or form.get("id") or "MANUAL_INPUT_1").strip()
         period_length = form.get("period_length", "").strip()
         ra = form.get("ra", "").strip()
         dec = form.get("dec", "").strip()
@@ -122,7 +117,6 @@ def predict_manual():
 
 @app.route("/predict/bulk", methods=["POST"])
 def predict_bulk():
-    """Mode 2: Bulk CSV upload -> generates a new CSV with a 'class' column."""
     try:
         if "csv_file" not in request.files:
             flash("No file part found in request.", "error")
@@ -138,7 +132,7 @@ def predict_bulk():
             return redirect(url_for("explore", tab="bulk"))
 
         token = uuid.uuid4().hex[:8]
-        safe_stem = os.path.splitext(os.path.basename(file.filename))[0]
+        safe_stem = os.path.splitext(secure_filename(file.filename))[0] or "upload"
         upload_path = os.path.join(UPLOAD_DIR, f"{safe_stem}_{token}.csv")
         file.save(upload_path)
 
@@ -155,13 +149,14 @@ def predict_bulk():
         )
 
         preview_cols = [
-            c
-            for c in ["SuperWASP ID", "id", "class", "category", "confidence"]
+            c for c in ["SuperWASP ID", "id", "class", "category", "confidence"]
             if c in result_df.columns
         ]
         if not preview_cols:
             preview_cols = result_df.columns.tolist()[:6]
-        preview_records = result_df[preview_cols].head(15).to_dict(orient="records")
+        preview_records = (
+            result_df[preview_cols].head(15).fillna("").to_dict(orient="records")
+        )
         class_counts = result_df["class"].value_counts().to_dict()
 
         return render_template(
@@ -185,7 +180,6 @@ def predict_bulk():
 
 @app.route("/download/<path:filename>", methods=["GET"])
 def download_prediction(filename: str):
-    """Downloads the newly generated bulk prediction CSV."""
     safe_name = os.path.basename(filename)
     full_path = os.path.abspath(os.path.join(OUTPUT_DIR, safe_name))
     allowed_dir = os.path.abspath(OUTPUT_DIR)
@@ -203,4 +197,8 @@ def download_prediction(filename: str):
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(
+        host="0.0.0.0",
+        port=5000,
+        debug=os.environ.get("FLASK_DEBUG", "1") == "1",
+    )
