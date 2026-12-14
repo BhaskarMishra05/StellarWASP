@@ -7,6 +7,7 @@
 **Predict the class of a periodic variable star from its catalogue parameters.**<br/>
 A hierarchy of three gradient boosting classifiers, trained on SuperWASP / VeSPA data and served through a Flask app.
 
+<a href="https://github.com/BhaskarMishra05/StellarWASP"><b>GitHub</b></a> &nbsp;·&nbsp; <a href="https://www.superwasp.org/vespa/data-releases/"><b>Dataset (VeSPA)</b></a><br/>
 <sub>Non-commercial research project &nbsp;·&nbsp; Python &nbsp;·&nbsp; scikit-learn &nbsp;·&nbsp; Flask</sub>
 
 </div>
@@ -15,13 +16,13 @@ A hierarchy of three gradient boosting classifiers, trained on SuperWASP / VeSPA
 
 ## Contents
 
-[Overview](#overview) · [The four classes](#the-four-classes) · [How it works](#how-it-works) · [Results](#results) · [Run it locally](#run-it-locally) · [Using the web app](#using-the-web-app) · [Project structure](#project-structure) · [Known limitations](#known-limitations) · [Documentation](#documentation) · [Credits](#credits)
+[Overview](#overview) · [The four classes](#the-four-classes) · [How it works](#how-it-works) · [Results](#results) · [Run it locally](#run-it-locally) · [Using the web app](#using-the-web-app) · [Project structure](#project-structure) · [Documentation](#documentation) · [Credits](#credits)
 
 <br/>
 
 ## Overview
 
-The Wide Angle Search for Planets (WASP) recorded about 31 million light curves between 2004 and 2013. Since 2018 volunteers on Zooniverse have classified the folded light curves of periodic candidates by eye, and the results are published through **VeSPA**, the SuperWASP Variable Star Photometry Archive.
+The Wide Angle Search for Planets (WASP) recorded about 31 million light curves between 2004 and 2013. Since 2018 volunteers on Zooniverse have classified the folded light curves of periodic candidates by eye, and the results are published through **VeSPA**, the SuperWASP Variable Star Photometry Archive ([data releases](https://www.superwasp.org/vespa/data-releases/)).
 
 Stellar Wasp asks a simple question: **can the class be predicted from the catalogue numbers alone?** It merges six VeSPA exports (2021 to 2025), engineers physically motivated features from period, brightness, amplitude and sky position, and assigns each source to one of four classes.
 
@@ -86,7 +87,7 @@ Everything from a fresh clone to the web page on `localhost`.
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/BhaskarMishra05/StellarWASP
+git clone https://github.com/BhaskarMishra05/StellarWASP.git
 cd StellarWASP
 ```
 
@@ -231,20 +232,6 @@ StellarWASP/
 │   └── utilities.py
 └── Template/                   home.html, index.html
 ```
-
-<br/>
-
-## Known limitations
-
-These come straight from the project documentation and are worth knowing before you rely on any prediction.
-
-- **The web app does not reproduce the training features exactly.** Sixteen training inputs (for example class count, folding flag, the harmonic periods, the log magnitudes and flux ratio) are not built under the same names in the app and are filled with 0, two others are calculated differently, and the Stage 1 preprocessor is applied to all three models. **The accuracies above describe the training script, not the app's predictions**, and the app has not been separately evaluated.
-- **Joint probability is not evaluated end to end** on a common held-out set.
-- **Two inputs come from the volunteer process** (classification count and folding flag) and would not exist for a brand-new, unclassified source.
-- **Labels are volunteer classifications**, not independently confirmed, and the models have never seen what an unclassifiable source looks like because Unknown was excluded.
-- **Single random split**, not stratified, with no cross-validation.
-
-**Planned next:** align the app with the training features, evaluate the full hierarchy on one held-out set with cross-validation, test removing the volunteer-derived inputs, handle Stage 3 class imbalance (class weights or resampling) and add light-curve image features through the VeSPA plot links.
 
 <br/>
 
